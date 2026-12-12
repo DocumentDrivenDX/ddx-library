@@ -10,9 +10,9 @@ Use this section order:
 6. Acceptance Criteria Status
 7. Gap Register (with Quality Findings)
 8. Traceability Matrix
-9. Review Bead Summary
-10. Execution Beads Generated
-11. Bead Coverage Verification
+9. Area Review Summary
+10. Execution Tasks
+11. Task Coverage Verification
 12. Execution Order
 13. Open Decisions
 
@@ -26,26 +26,26 @@ Use this section order:
 
 ### Gap Register
 
-| Area | Classification | Planning Evidence | Implementation Evidence | Resolution Direction | Review Bead | Notes |
-|------|----------------|-------------------|--------------------------|----------------------|-------------|-------|
+| Area | Classification | Planning Evidence | Implementation Evidence | Resolution Direction | Notes |
+|------|----------------|-------------------|--------------------------|----------------------|-------|
 
 ### Traceability Matrix
 
 | Vision Item | Requirement | Feature / Story | Architecture / ADR | Solution / Technical Design | Test Reference | Implementation Plan | Code Status | Classification |
 |-------------|-------------|-----------------|--------------------|-----------------------------|----------------|---------------------|-------------|----------------|
 
-### Review Bead Summary
+### Area Review Summary
 
-| Review Bead | Functional Area | Status | Key Findings | Recommended Direction |
-|-------------|-----------------|--------|--------------|-----------------------|
+| Functional Area | Status | Key Findings | Recommended Direction |
+|-----------------|--------|--------------|-----------------------|
 
-### Execution Beads Generated
+### Execution Tasks
 
-| Bead ID | Type | HELIX Labels | Parent / Source | Goal | Dependencies | Verification |
-|---------|------|--------------|-----------------|------|--------------|-------------|
+| Task | Type | Source Gap | Goal | Dependencies | Verification |
+|------|------|------------|------|--------------|--------------|
 
-### Bead Coverage Verification
+### Task Coverage Verification
 
-| Gap / Criterion | Covering Bead | Status |
+| Gap / Criterion | Covering Task | Status |
 |-----------------|---------------|--------|
-| [gap or criterion] | [bd ID or "MISSING"] | [covered/missing/deferred] |
+| [gap or criterion] | [task or "MISSING"] | [covered/missing/deferred] |

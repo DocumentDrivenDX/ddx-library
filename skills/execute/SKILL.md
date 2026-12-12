@@ -1,42 +1,34 @@
 ---
 name: execute
-description: Pick the next bead, implement it, pass tests, commit, and close it. Use when the user wants one bead executed end-to-end.
-argument-hint: "[bead-id|scope]"
+description: Implement one task end to end - load its governing documents, implement, verify and commit. Use when the user wants a single task or plan item executed completely.
+argument-hint: "[task|scope]"
 disable-model-invocation: true
 ---
 
 # Execute
 
-Pick the next bead from the queue, implement it fully, and close it.
+Take one task and finish it.
 
-If a specific bead or scope is given, use: $ARGUMENTS
+Task or scope: $ARGUMENTS
 
 ## Steps
 
-1. **Identify the next bead** — run `bd ready` (or `br ready`). Pick the
-   highest-priority actionable bead with clear governing artifacts.
+1. **Identify the task** — from the argument, else the next unblocked item of the
+   implementation plan. If neither gives one with clear governing artifacts, ask.
 
-2. **Claim it** — `bd update <id> --claim` (or `br update <id> --status in_progress`).
+2. **Load context** — read the governing artifacts. Know what "done" means from
+   the acceptance criteria.
 
-3. **Load context** — read the governing artifacts referenced by the bead's
-   spec-id and description. Understand what "done" means from the acceptance
-   criteria.
+3. **Implement** — write the code, docs or config the task needs. Stay within
+   scope. Do not add unspecified functionality.
 
-4. **Implement** — write the code, docs, or config changes needed to satisfy
-   the bead. Stay within scope. Do not add unspecified functionality.
-
-5. **Verify** — run the project's test suite and quality checks. Ensure:
+4. **Verify** — run the project's tests and quality checks. Ensure:
    - All relevant tests pass
    - No previously passing checks now fail
    - Test coverage improves or stays stable
-   - Lint, format, and static analysis gates pass
+   - Lint, format and static analysis gates pass
 
-6. **Commit** — create a commit with:
-   - Bead ID in the message
-   - Concise summary of what was done
-   - Reference to governing artifacts
+5. **Commit** — summarize what was done and reference the governing artifacts.
 
-7. **Close** — `bd close <id>` (or `br close <id>`).
-
-8. **Capture follow-on work** — if implementation revealed additional work,
-   create new beads for it. Do not silently absorb extra scope.
+6. **Report follow-on work** — list what implementation revealed, and add it to
+   the plan document if there is one. Do not silently absorb extra scope.

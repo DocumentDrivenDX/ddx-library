@@ -11,7 +11,7 @@
       "name": "ddx",
       "source": "./",
       "description": "Document-Driven Development eXperience - workflows, prompts, personas, and templates for AI-assisted development",
-      "version": "1.0.0"
+      "version": "2.0.0"
     }
   ]
 }

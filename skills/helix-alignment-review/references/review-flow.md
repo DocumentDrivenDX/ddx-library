@@ -22,15 +22,8 @@ Rules:
 
 ### 1. Bootstrap
 
-- verify `bd` is available
-- if live `bd` access is missing or unhealthy, stop immediately
-- create or reconcile one review epic:
-  - `type: epic`
-  - labels: `helix`, `phase:review`, `kind:review`
-- create or reconcile one child review bead per functional area:
-  - `type: task`
-  - parent: review epic
-  - labels: `helix`, `phase:review`, `kind:review`, plus area labels
+- fix the scope
+- list the functional areas to review
 
 ### 2. Reconstruct Intent
 
@@ -99,7 +92,7 @@ For each gap include:
 - implementation evidence
 - explanation
 - resolution direction: `code-to-plan`, `plan-to-code`, `decision-needed`, or `quality-improvement`
-- owning review bead
+- functional area
 
 #### Quality Evaluation
 
@@ -113,21 +106,21 @@ Write one durable report at:
 
 - `docs/helix/06-iterate/alignment-reviews/AR-YYYY-MM-DD[-scope].md`
 
-### 7. Generate Execution Beads
+### 7. Define Execution Tasks
 
-Only after consolidation:
+Only after consolidation, add to the report:
 
-- create deterministic execution beads for real gaps
-- set the closest governing artifact in `spec-id`
-- add blockers with `bd dep add`
-- create doc/design beads before code beads when upstream artifacts must change first
+- one deterministic task per real gap
+- the closest governing artifact of each
+- dependencies between tasks
+- doc and design tasks ahead of code tasks when upstream artifacts must change
+  first
 
-#### Bead Coverage Verification
+#### Task Coverage Verification
 
-After creating execution beads, verify every non-ALIGNED gap and every
-UNTESTED/UNIMPLEMENTED acceptance criterion has at least one covering bead.
-Create missing beads before proceeding. The bead set must fully represent the
-work to reach the end state defined by the planning stack.
+Every non-ALIGNED gap and every UNTESTED or UNIMPLEMENTED acceptance criterion
+has at least one covering task. The task set must represent all the work needed
+to reach the state the planning stack defines.
 
 ### 8. Output Execution Order
 

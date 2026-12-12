@@ -3,26 +3,11 @@
 Use these repo-level HELIX actions when the task is larger than a single phase
 or story.
 
-## Queue Check
+## Next-Action Check
 
-Use when:
-
-- the user wants to know whether there is more HELIX work to do
-- the ready queue has drained and the next step is unclear
-- the user wants an operational answer such as implement, align, backfill, wait, ask for guidance, or stop
-
-Reference docs:
-
-- `workflows/helix/actions/check.md`
-- `workflows/helix/BEADS.md`
-
-Key rules:
-
-- use `bd ready`, not `bd list --ready`
-- treat the check as a bounded queue-health probe
-- do not claim work from the check action
-- use it when the implementation loop drains
-- follow its `NEXT_ACTION` result with the exact recommended command
+Use when the user asks whether HELIX work remains or what comes next. Read the
+implementation plan and recent changes, change nothing, and answer one of:
+implement, align, backfill, wait, ask for guidance, or stop.
 
 ## Documentation Backfill
 
@@ -36,7 +21,8 @@ Reference docs:
 
 - `workflows/helix/actions/backfill-helix-docs.md`
 - `workflows/helix/templates/backfill-report.md`
-- `workflows/helix/BEADS.md`
+
+Skip the issue-tracker steps in these documents.
 
 Key rules:
 
@@ -58,11 +44,12 @@ Reference docs:
 
 - `workflows/helix/actions/reconcile-alignment.md`
 - `workflows/helix/templates/alignment-review.md`
-- `workflows/helix/BEADS.md`
+
+Skip the issue-tracker steps in these documents.
 
 Key rules:
 
 - review top-down
 - classify gaps explicitly
-- create a review epic plus review beads in `bd`
-- consolidate findings before creating execution beads
+- review one functional area at a time
+- consolidate findings before proposing execution work
