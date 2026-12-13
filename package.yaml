@@ -1,5 +1,5 @@
 name: ddx
-version: 0.4.7
+version: 0.5.0
 description: DDx default library — prompts, personas, MCP server configs, environment templates, and skills
 type: plugin
 source: https://github.com/DocumentDrivenDX/ddx-library

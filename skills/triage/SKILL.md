@@ -1,41 +1,37 @@
 ---
 name: triage
-description: Review beads queue against repo state, improve bead quality, and fill gaps. Use when beads need cleanup, prioritization, or gap analysis.
+description: Review a plan or task list against the current repository, sharpen unclear items and fill gaps. Use when a plan needs cleanup, prioritization or gap analysis.
+argument-hint: "[plan|task list]"
 disable-model-invocation: true
 ---
 
 # Triage
 
-Review the beads queue against the current state of the repository. Improve
-bead quality and fill gaps.
+Check the open work in $ARGUMENTS (else the project's implementation plan; if
+there is none, ask) against the current repository.
 
 ## Steps
 
-1. **Survey the queue** — list all open beads. Understand their priorities,
-   dependencies, labels, and governing artifacts.
+1. **Survey** — read every open item with its priority, dependencies and
+   governing artifacts.
 
-2. **Compare to repo state** — check whether the planning stack, implementation,
-   and test coverage have evolved since beads were created. Identify beads that
-   are now stale, already done, or no longer relevant.
+2. **Compare to the repository** — find items that are stale, already done or no
+   longer relevant.
 
-3. **Improve unclaimed beads** — for beads that are unclear, underspecified, or
-   poorly scoped:
-   - Sharpen the description and acceptance criteria
-   - Set or correct spec-id references
-   - Fix dependency chains
-   - Split beads that are too large
-   - Merge beads that overlap
+3. **Sharpen unclear items**:
+   - Description and acceptance criteria
+   - Governing artifact references
+   - Dependencies
+   - Split what is too large; merge what overlaps
 
-4. **Identify gaps** — look for work that should exist as beads but doesn't:
+4. **Find gaps** — work that should be listed and is not:
    - Untested acceptance criteria
-   - Implementation that has drifted from specs
-   - Missing deployment or iterate-phase follow-up
-   - Quality concerns without tracking
+   - Implementation that drifted from specs
+   - Missing deployment or iterate follow-up
+   - Untracked quality concerns
 
-5. **Create missing beads** — for each gap, create a bead with:
-   - Clear description and acceptance criteria
-   - Correct labels and spec-id
-   - Appropriate dependencies
+5. **Add the missing items**, each with a description, acceptance criteria,
+   governing artifacts and dependencies.
 
-6. **Report** — summarize what changed: beads improved, beads created, beads
-   closed as stale, and the resulting queue health.
+6. **Report** — what was improved, added and removed as stale, and the state of
+   the plan.

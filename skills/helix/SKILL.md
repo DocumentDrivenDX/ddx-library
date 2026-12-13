@@ -1,14 +1,13 @@
 ---
 name: helix-workflow
-description: HELIX test-first workflow with authority-ordered planning stack and Beads execution tracking. Use when working through Frame/Design/Test/Build/Deploy/Iterate phases, executing beads, or aligning implementation to specs.
-argument-hint: "[scope|bead-id]"
+description: HELIX test-first workflow with an authority-ordered planning stack. Use when working through Frame/Design/Test/Build/Deploy/Iterate phases, executing planned work, or aligning implementation to specs.
+argument-hint: "[scope]"
 ---
 
 # HELIX Workflow Skill
 
 Guide development using the HELIX methodology: a test-first workflow with a
-canonical planning stack and an execution layer tracked in upstream Beads
-(`bd`).
+canonical planning stack.
 
 ## Use This Skill When
 
@@ -16,7 +15,7 @@ canonical planning stack and an execution layer tracked in upstream Beads
 - the repo has `docs/helix/` or `workflows/helix/`
 - the user wants TDD phase guidance or artifact sequencing
 - the user wants implementation kept aligned to requirements, design, and tests
-- the user wants a ready HELIX bead executed end-to-end with the right quality gates
+- the user wants a planned HELIX task executed end-to-end with the right quality gates
 - the user wants to know whether more HELIX work remains or what the next action should be
 - the user wants a repo-wide reconciliation, drift analysis, or traceability audit
 - the user wants to backfill HELIX documentation from an existing repo or subsystem
@@ -55,92 +54,31 @@ When artifacts disagree, prefer:
 Tests govern build execution, but they do not override upstream requirements or
 design.
 
-## Execution Layer
+## References
 
-HELIX uses upstream Beads (`bd`) for execution tracking.
-
-- Use `bd` (or `br`) issues, dependencies, parents, `spec-id`, and labels.
-- Do not invent custom bead files or custom status taxonomies.
-- Recommended labels: `helix`, plus phase/kind/traceability labels as needed.
-- See `workflows/helix/BEADS.md` for bd/br command mapping.
-
-Reference docs (read as needed):
+Read as needed:
 
 - `workflows/helix/README.md`
-- `workflows/helix/BEADS.md`
-- `workflows/helix/actions/check.md` when the user wants queue health or the next action
-- `workflows/helix/actions/implementation.md` when the user wants ready work executed
-- relevant phase README and artifact prompts/templates
+- the relevant phase README and artifact prompts and templates
+- `workflows/helix/actions/` for phase rules; skip their issue-tracker steps
 
 ## On Invocation
 
 When this skill is invoked, **execute work immediately** — do not just report
-status, do not just describe what you would do, do not ask for confirmation.
-Start doing real work right now.
+status or describe what you would do, and do not ask for confirmation.
 
-### Step 1 — Find ready beads
-
-Run this command:
-
-```bash
-bd ready --json    # or: br ready --json
-```
-
-If no ready beads exist, skip to Step 6 (Queue Drain).
-
-### Step 2 — Select and claim one bead
-
-Pick the best ready bead (smallest unblocked bead with clear governing
-artifacts). Inspect it:
-
-```bash
-bd show <id>
-bd dep tree <id>
-```
-
-Then claim it:
-
-```bash
-bd update <id> --claim    # or: br update <id> --status in_progress
-```
-
-### Step 3 — Load context and implement
-
-1. Read the bead's `spec-id`, parent, labels, and acceptance criteria.
-2. Read the governing artifacts (requirements, design, tests) referenced by
-   the bead.
-3. Read `workflows/helix/actions/implementation.md` for full phase-specific
-   rules (build, deploy, iterate).
-4. Implement the work: write code, update docs, create follow-on beads for
-   any out-of-scope work discovered.
-
-### Step 4 — Verify
-
-Run all project verification: tests, lint, type checks, format checks. If
-verification fails, fix within scope or leave the bead open with a status note.
-
-### Step 5 — Commit and close
-
-1. Commit with the bead ID in the message.
-2. Close the bead: `bd close <id>` (or `br close <id>`)
-3. Go back to Step 1 for the next ready bead.
-
-### Step 6 — Queue drain
-
-When no ready beads remain, read and execute
-`workflows/helix/actions/check.md` to decide what happens next. That action
-produces a `NEXT_ACTION` code:
-
-- `IMPLEMENT` → go to Step 1
-- `ALIGN` → read and execute `workflows/helix/actions/reconcile-alignment.md`
-- `BACKFILL` → read and execute `workflows/helix/actions/backfill-helix-docs.md`
-- `WAIT` / `GUIDANCE` → report what is blocking and stop
-- `STOP` → report that no actionable work remains
-
-### Scope narrowing
-
-If the user provides a scope or selector (e.g., a bead ID, feature name, or
-phase), narrow all steps to that scope.
+1. **Pick the work** — the scope given, else the next unblocked item of the
+   implementation plan (smallest one with clear governing artifacts). If there
+   is none, go to step 5.
+2. **Load context** — read the item's acceptance criteria and governing
+   artifacts (requirements, design, tests).
+3. **Implement** — follow the current phase. Record out-of-scope work in the
+   plan instead of doing it.
+4. **Verify and commit** — run tests, lint, type and format checks. Fix within
+   scope, or leave the item open with a note. Commit, mark it done in the plan
+   and return to step 1.
+5. **Decide what is next** — align (drift between plan and code), backfill
+   (missing artifacts), wait, ask, or stop. Say which and why.
 
 ## How To Work
 
@@ -157,7 +95,7 @@ phase), narrow all steps to that scope.
 - `Test`: what failing tests prove the behavior?
 - `Build`: what is the minimum implementation to make those tests pass?
 - `Deploy`: how do we release safely and observe health?
-- `Iterate`: what did we learn, and what follow-up work belongs in `bd`?
+- `Iterate`: what did we learn, and what follow-up work belongs in the plan?
 
 ## Notes
 
@@ -166,7 +104,7 @@ phase), narrow all steps to that scope.
 - Escalate contradictions instead of patching around them in code.
 - For repo-wide reconciliation or traceability work, use the alignment review flow.
 - For repo-wide documentation reconstruction, use the backfill flow rather than inventing requirements from code alone.
-- When the ready queue drains, use the check flow before deciding to align, backfill, wait, or stop.
+- When planned work runs out, decide whether to align, backfill, wait or stop.
 
 ### Test Phase Artifacts
 - Test Plan

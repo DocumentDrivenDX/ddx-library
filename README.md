@@ -31,7 +31,7 @@ For Claude Code's native plugin flow:
 ```
 
 This gives you:
-- **Skills**: DDx operational skills for beads, workers, reviews, agents, status, and queue stewardship; plus `/ddx:helix` (TDD workflow), `/ddx:review` (critical review), `/ddx:grind` (continuous queue execution), `/ddx:execute` (single bead), `/ddx:triage` (queue health), `/ddx:handoff` (agent handoff review), `/ddx:helix-alignment-review` (drift analysis)
+- **Skills**: DDx skills for documents, reviews, planning and personas; plus `/ddx:helix` (TDD workflow), `/ddx:review` (critical review), `/ddx:grind` (work through a plan), `/ddx:execute` (single task), `/ddx:triage` (plan health), `/ddx:handoff` (agent handoff review), `/ddx:helix-alignment-review` (drift analysis)
 - **Commands**: `/ddx:prd`, `/ddx:code-review`, `/ddx:commit-hooks`, `/ddx:github-actions`, `/ddx:docs`, `/ddx:gitignore`, `/ddx:create-workflow`
 
 ## Contents

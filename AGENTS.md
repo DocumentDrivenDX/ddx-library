@@ -54,9 +54,9 @@ The plugin provides these skills (invocable as `/ddx:<name>`):
 
 - `/ddx:helix` — HELIX workflow execution (auto-invoked on context)
 - `/ddx:review` — critical review for errors, omissions, compliance
-- `/ddx:grind` — continuous bead queue execution with sub-agents
-- `/ddx:execute` — pick next bead, implement, test, commit, close
-- `/ddx:triage` — review beads vs repo state, improve and fill gaps
+- `/ddx:grind` — work through a plan's open tasks with sub-agents
+- `/ddx:execute` — implement one task, verify, commit
+- `/ddx:triage` — review a plan against repo state, sharpen and fill gaps
 - `/ddx:handoff` — review changes made by another agent/session
 - `/ddx:helix-alignment-review` — top-down reconciliation and drift analysis
 
