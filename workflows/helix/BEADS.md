@@ -216,11 +216,23 @@ bd epic status
 that uses SQLite + JSONL instead of Dolt. It is a lighter-weight alternative
 for projects that do not need Dolt-based distributed sync.
 
-Install:
+Install from a pinned release tag instead of streaming the mutable `main`
+branch. Bump the pin deliberately, after reviewing upstream release notes:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh | bash
+BR_VERSION=v0.7.6   # keep in sync with docs/demos/helix-quickstart/Dockerfile
+curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/${BR_VERSION}/install.sh" \
+  -o br-install.sh
+bash br-install.sh --version "${BR_VERSION}"
+rm -f br-install.sh
 ```
+
+Fetching the installer at a tagged ref and passing `--version` pins both the
+script and the binary to one immutable release. The installer then verifies
+the downloaded archive against the `.sha256` checksum published with that
+release and refuses to install if verification fails — do not pass
+`--insecure-skip-checksum`. To upgrade, confirm a newer tag exists upstream,
+then update `BR_VERSION` here and in the demo Dockerfile.
 
 The core workflow commands map directly:
 
