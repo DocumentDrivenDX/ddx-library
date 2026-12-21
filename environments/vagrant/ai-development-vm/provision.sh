@@ -179,8 +179,8 @@ apt-get install -y gh
 
 # Install kubectl
 echo "=== Installing kubectl ==="
-curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/kubernetes-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://apt.kubernetes.io/ kubernetes-xenial main" | tee /etc/apt/sources.list.d/kubernetes.list
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | gpg --dearmor -o /usr/share/keyrings/kubernetes-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /" | tee /etc/apt/sources.list.d/kubernetes.list
 apt-get update
 apt-get install -y kubectl
 
@@ -196,15 +196,13 @@ echo "=== Configuring Jupyter ==="
 su - vagrant -c "jupyter notebook --generate-config"
 # Bind to loopback only and authenticate with a random token stored in the
 # config below (mode 600, owned by vagrant). Inside the guest, retrieve it with:
-# grep '^c.NotebookApp.token' ~/.jupyter/jupyter_notebook_config.py
+# grep '^c.IdentityProvider.token' ~/.jupyter/jupyter_notebook_config.py
 JUPYTER_TOKEN="$(openssl rand -hex 32)"
 cat >> /home/vagrant/.jupyter/jupyter_notebook_config.py <<EOF
-c.NotebookApp.ip = '127.0.0.1'
-c.NotebookApp.port = 8888
-c.NotebookApp.open_browser = False
-c.NotebookApp.token = '${JUPYTER_TOKEN}'
-c.NotebookApp.password = ''
-c.NotebookApp.allow_root = False
+c.ServerApp.ip = '127.0.0.1'
+c.ServerApp.port = 8888
+c.ServerApp.open_browser = False
+c.IdentityProvider.token = '${JUPYTER_TOKEN}'
 EOF
 chown vagrant:vagrant /home/vagrant/.jupyter/jupyter_notebook_config.py
 chmod 600 /home/vagrant/.jupyter/jupyter_notebook_config.py

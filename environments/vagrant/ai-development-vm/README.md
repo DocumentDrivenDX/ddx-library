@@ -155,7 +155,7 @@ sudo systemctl start jupyter
 sudo systemctl status jupyter
 
 # Print the generated token (inside the guest)
-grep '^c.NotebookApp.token' ~/.jupyter/jupyter_notebook_config.py
+grep '^c.IdentityProvider.token' ~/.jupyter/jupyter_notebook_config.py
 
 # Reach it from your host over an SSH tunnel
 vagrant ssh -- -L 8888:localhost:8888
@@ -220,7 +220,7 @@ layers and accept the risk: anyone who can route to the guest can then reach
 the service.
 
 1. Rebind the service inside the guest, e.g. edit
-   `~/.jupyter/jupyter_notebook_config.py` (`c.NotebookApp.ip`) or
+   `~/.jupyter/jupyter_notebook_config.py` (`c.ServerApp.ip`) or
    `/etc/redis/redis.conf` (`bind`), then restart the service.
 2. Enable the matching `forwarded_port` lines in the `Vagrantfile` (they ship
    commented out).

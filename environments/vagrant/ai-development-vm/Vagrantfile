@@ -115,7 +115,7 @@ EOF
     Reach loopback-only services (e.g. Jupyter) from your host:
       vagrant ssh -- -L 8888:localhost:8888
     Then open http://localhost:8888 and use the token printed by:
-      vagrant ssh -c "grep '^c.NotebookApp.token' ~/.jupyter/jupyter_notebook_config.py"
+      vagrant ssh -c "grep '^c.IdentityProvider.token' ~/.jupyter/jupyter_notebook_config.py"
 
     Shared folders:
       - /vagrant (current directory)
