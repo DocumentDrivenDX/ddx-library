@@ -9,12 +9,20 @@ services:
     container_name: ai-dev-env
 
     # Mount current directory as workspace
+    #
+    # SECURITY DEFAULTS: this compose file intentionally does NOT mount
+    # ~/.ssh or /var/run/docker.sock. Those mounts give anything running in
+    # the container read access to private keys and full control of the host
+    # Docker daemon (equivalent to root on the host). If you explicitly need
+    # them, uncomment the lines below ONLY for a trusted, isolated workflow;
+    # every process in the container can then compromise your host.
     volumes:
       - .:/workspace
-      - ~/.gitconfig:/root/.gitconfig:ro
-      - ~/.ssh:/root/.ssh:ro
-      # Docker socket for Docker-in-Docker capability
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ~/.gitconfig:/home/dev/.gitconfig:ro
+      # OPT-IN (insecure): SSH private keys become readable inside the container
+      # - ~/.ssh:/home/dev/.ssh:ro
+      # OPT-IN (insecure): grants root-equivalent control of the host
+      # - /var/run/docker.sock:/var/run/docker.sock
 
     # Environment variables (customize in .env file)
     environment:

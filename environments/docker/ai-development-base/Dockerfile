@@ -61,8 +61,11 @@ ENV GOPATH="/go"
 ENV PATH="${GOPATH}/bin:${PATH}"
 
 # Install Rust
+# Keep rustup/cargo state in shared locations so the non-root dev user can use them.
+ENV RUSTUP_HOME="/usr/local/rustup"
+ENV CARGO_HOME="/usr/local/cargo"
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-ENV PATH="/root/.cargo/bin:${PATH}"
+ENV PATH="${CARGO_HOME}/bin:${PATH}"
 
 # Install Docker CLI (for Docker-in-Docker support)
 RUN install -m 0755 -d /etc/apt/keyrings \
@@ -127,7 +130,12 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | g
 # Install DDx CLI (placeholder - will be replaced with actual installation)
 # RUN curl -fsSL https://raw.githubusercontent.com/yourusername/ddx/main/install.sh | sh
 
-# Create workspace directory
+# Create workspace directory and the non-root development user.
+# Running as root inside the container amplifies any compromise (and the
+# optional SSH/Docker-socket mounts); default workflows should not need it.
+RUN useradd --create-home --shell /bin/bash --uid 1000 dev \
+    && mkdir -p /go /workspace \
+    && chown -R dev:dev /go /workspace /usr/local/cargo
 WORKDIR /workspace
 
 # Add helper scripts
@@ -145,13 +153,19 @@ EOF
 
 RUN chmod +x /usr/local/bin/ai-env
 
-# Set up shell configuration
-RUN echo 'export PS1="\[\033[1;34m\]ai-dev\[\033[0m\]:\[\033[1;36m\]\w\[\033[0m\]$ "' >> /root/.bashrc \
-    && echo 'alias ll="ls -la"' >> /root/.bashrc \
-    && echo 'alias gs="git status"' >> /root/.bashrc \
-    && echo 'alias gd="git diff"' >> /root/.bashrc \
-    && echo 'alias gc="git commit"' >> /root/.bashrc \
-    && echo 'alias gp="git push"' >> /root/.bashrc
+# Set up shell configuration for the non-root dev user
+RUN echo 'export PS1="\[\033[1;34m\]ai-dev\[\033[0m\]:\[\033[1;36m\]\w\$ "' >> /home/dev/.bashrc \
+    && echo 'alias ll="ls -la"' >> /home/dev/.bashrc \
+    && echo 'alias gs="git status"' >> /home/dev/.bashrc \
+    && echo 'alias gd="git diff"' >> /home/dev/.bashrc \
+    && echo 'alias gc="git commit"' >> /home/dev/.bashrc \
+    && echo 'alias gp="git push"' >> /home/dev/.bashrc \
+    && chown dev:dev /home/dev/.bashrc
+
+# Drop privileges for the interactive workflow. If you intentionally opted in
+# to the SSH/Docker-socket mounts in docker-compose.yml, you may override this
+# with `docker run --user root`, but understand the host compromise risk.
+USER dev
 
 # Default command
 ENTRYPOINT ["/usr/local/bin/ai-env"]

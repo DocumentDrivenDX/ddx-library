@@ -505,21 +505,62 @@ test_backfill_creates_report() {
   rm -rf "$root"
 }
 
-test_installer_creates_launcher() {
-  local root
-  root="$(make_workspace)"
+run_installer() {
+  local root="$1"
   (
     cd "$repo_root"
     HOME="$root/home" \
     CODEX_HOME="$root/codex-home" \
     CLAUDE_HOME="$root/claude-home" \
-    bash scripts/install-local-skills.sh >/dev/null
+    bash scripts/install-local-skills.sh
   )
+}
+
+test_installer_creates_launcher() {
+  local root
+  root="$(make_workspace)"
+  run_installer "$root" >/dev/null
 
   [[ -x "$root/home/.local/bin/helix" ]] || fail "installer should create helix launcher"
   local launcher
   launcher="$(cat "$root/home/.local/bin/helix")"
   assert_contains "$launcher" 'exec bash "'$repo_root'/scripts/helix"' "launcher should invoke repo helix script through bash"
+  rm -rf "$root"
+}
+
+test_installer_preserves_foreign_command() {
+  local root
+  root="$(make_workspace)"
+  mkdir -p "$root/home/.local/bin"
+  cat >"$root/home/.local/bin/helix" <<'EOF'
+#!/usr/bin/env bash
+echo "foreign helix from another tool"
+EOF
+  chmod +x "$root/home/.local/bin/helix"
+
+  local output
+  output="$(run_installer "$root" 2>&1)"
+
+  local launcher
+  launcher="$(cat "$root/home/.local/bin/helix")"
+  assert_contains "$launcher" "foreign helix from another tool" "installer should not overwrite a foreign helix command"
+  assert_contains "$output" "skip existing helix command" "installer should warn when preserving a foreign helix command"
+  rm -rf "$root"
+}
+
+test_installer_preserves_foreign_symlink() {
+  local root
+  root="$(make_workspace)"
+  mkdir -p "$root/foreign-skill" "$root/codex-home/skills"
+  ln -s "$root/foreign-skill" "$root/codex-home/skills/helix-workflow"
+
+  local output
+  output="$(run_installer "$root" 2>&1)"
+
+  local target
+  target="$(readlink "$root/codex-home/skills/helix-workflow")"
+  assert_eq "$root/foreign-skill" "$target" "installer should not repoint a foreign skill symlink"
+  assert_contains "$output" "skip foreign symlink" "installer should warn when preserving a foreign skill symlink"
   rm -rf "$root"
 }
 
@@ -674,6 +715,8 @@ run_test "run beads direct mode" test_run_uses_beads_direct_mode_for_wrapper_and
 run_test "backfill requires report marker" test_backfill_requires_report_marker
 run_test "backfill creates report" test_backfill_creates_report
 run_test "installer launcher" test_installer_creates_launcher
+run_test "installer preserves foreign command" test_installer_preserves_foreign_command
+run_test "installer preserves foreign symlink" test_installer_preserves_foreign_symlink
 run_test "claude run stops after drain" test_claude_run_stops_after_queue_drains
 run_test "claude auto-align" test_claude_run_auto_aligns
 run_test "claude check dry-run" test_claude_check_dry_run
