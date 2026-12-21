@@ -15,18 +15,19 @@ environment:
     description: "GitHub personal access token with appropriate permissions"
     required: true
     sensitive: true
-    validation: "^(ghp_[a-zA-Z0-9]{30,}|github_pat_[a-zA-Z0-9_]{50,})$"
+    validation: "^(ghp_|gho_|ghu_)[a-zA-Z0-9]{30,}$|^github_pat_[a-zA-Z0-9_]{50,}$"
     
 documentation:
   setup: |
     1. Go to https://github.com/settings/tokens
     2. Click "Generate new token (classic)" or "Fine-grained token"
-    3. Select the following scopes:
-       - repo (full control of private repositories)
-       - read:user (read user profile data)
+    3. Select scopes matched to intended use:
+       - For read-only operations (commits, PRs, code search): fine-grained needs contents/read + metadata/read; classic needs public_repo only for public repos
+       - For creating/editing issues: fine-grained needs issues/write; classic needs repo
+       - Add read:user for profile access; add read:org for organization repositories
     4. Copy the generated token
   permissions:
-    - repo
+    - repo (or fine-grained equivalents based on scope above)
     - read:user
     - read:org (optional, for organization repositories)
   examples:
