@@ -8,14 +8,15 @@ tags: [database, sql, postgresql, rdbms, data]
 
 command:
   executable: npx
-  args: ["-y", "@modelcontextprotocol/server-postgres"]
+  args: ["-y", "@modelcontextprotocol/server-postgres@0.6.2", "${POSTGRES_CONNECTION_STRING}"]
+  # ${POSTGRES_CONNECTION_STRING} will be replaced with the PostgreSQL connection string
   
 environment:
   - name: POSTGRES_CONNECTION_STRING
     description: "PostgreSQL connection string with credentials"
     required: true
     sensitive: true
-    validation: "^postgres(ql)?://[^:]+:[^@]+@[^:]+:[0-9]+/.+$"
+    validation: "^postgres(ql)?://[^:]+:[^@]+@[^:/]+(:[0-9]+)?/.+$"
     example: "postgresql://user:password@localhost:5432/dbname"
     
   - name: POSTGRES_POOL_SIZE
@@ -37,7 +38,8 @@ documentation:
     1. Ensure PostgreSQL is running and accessible
     2. Create a database user with appropriate permissions
     3. Construct connection string:
-       postgresql://username:password@host:port/database
+       postgresql://username:password@host[:port]/database
+       (port may be omitted when using the default port)
     4. Test connection with psql or pgAdmin first
   permissions:
     - SELECT (required)
