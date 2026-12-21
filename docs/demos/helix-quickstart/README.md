@@ -57,10 +57,20 @@ rather than baking them into the image or mounting host config:
 - **API key (simplest)**: pass `-e ANTHROPIC_API_KEY` with the variable set in
   your shell. The value travels with the container only; nothing is stored in
   the image.
-- **Ephemeral login**: start a shell instead of the demo
-  (`docker run --rm -it helix-demo /bin/bash`), run `claude` to log in, then
-  execute `/usr/local/bin/demo.sh`. Credentials live only in the container's
-  writable layer and are removed with `--rm`.
+- **Ephemeral login**: start a shell instead of the demo. The image entrypoint
+  runs the demo, so override it with `--entrypoint`; mount the repo because
+  the demo reads it from `/ddx-library`:
+
+  ```bash
+  docker run --rm -it \
+    --entrypoint /bin/bash \
+    -v "$(git rev-parse --show-toplevel)":/ddx-library:ro \
+    helix-demo
+  ```
+
+  Then run `claude` to log in and execute `/usr/local/bin/demo.sh` inside the
+  shell. Credentials live only in the container's writable layer and are
+  removed with `--rm`.
 
 Treat these credentials like any other secret: never commit them, never print
 them into recordings or logs, and never bind-mount host `~/.claude*` config
