@@ -10,9 +10,9 @@ A complete, reproducible virtual machine environment for AI development using Va
 - **Databases**: PostgreSQL, Redis, MongoDB
 - **Container Support**: Docker and Docker Compose
 - **Cloud Tools**: kubectl, Terraform, GitHub CLI
-- **Pre-configured Jupyter**: Ready-to-use notebook server
-- **Shared Folders**: Seamless file sharing with host
-- **Port Forwarding**: Access services from host machine
+- **Pre-configured Jupyter**: Loopback-only notebook server with a generated token
+- **Shared Folders**: Seamless file sharing with host (host `~/Development` is opt-in)
+- **Port Forwarding**: Host access to app ports; Jupyter and Redis stay loopback-only by default
 
 ## Prerequisites
 
@@ -49,10 +49,11 @@ A complete, reproducible virtual machine environment for AI development using Va
    ```
 
 5. **Access services from host**:
-   - Jupyter: http://localhost:8888 (token: `vagrant`)
    - Node.js apps: http://localhost:3000
    - Python apps: http://localhost:5000
    - Django/FastAPI: http://localhost:8000
+   - Jupyter and Redis listen on loopback inside the guest only; reach them
+     over an SSH tunnel (see [Exposing services](#exposing-services-opt-in))
 
 ## VM Specifications
 
@@ -65,16 +66,19 @@ A complete, reproducible virtual machine environment for AI development using Va
 ### Port Mappings
 | Service | Guest Port | Host Port | Description |
 |---------|------------|-----------|-------------|
-| Jupyter | 8888 | 8888 | Jupyter Notebook/Lab |
 | Node.js | 3000 | 3000 | Node.js applications |
 | Python | 5000 | 5000 | Flask/FastAPI apps |
 | Django | 8000 | 8000 | Django/ChromaDB |
 | PostgreSQL | 5432 | 5432 | Database |
-| Redis | 6379 | 6379 | Cache/Queue |
+
+Jupyter (8888) and Redis (6379) are not forwarded by default: they bind to
+loopback inside the guest and are reachable only through an SSH tunnel. See
+[Exposing services](#exposing-services-opt-in) for how to opt in.
 
 ### Shared Folders
 - `/vagrant` - Current directory (where Vagrantfile is)
-- `/home/vagrant/Development` - Maps to `~/Development` on host
+- Sharing host `~/Development` into the guest is opt-in (commented out in the
+  Vagrantfile); see [Exposing services](#exposing-services-opt-in)
 
 ## Installed Software
 
@@ -140,6 +144,9 @@ vagrant destroy
 
 ### Working with Jupyter
 
+Jupyter binds to `127.0.0.1` inside the guest and authenticates with a random
+token generated during provisioning.
+
 ```bash
 # Start Jupyter (auto-starts on boot)
 sudo systemctl start jupyter
@@ -147,12 +154,12 @@ sudo systemctl start jupyter
 # Check Jupyter status
 sudo systemctl status jupyter
 
-# Access from host browser
-# http://localhost:8888
-# Token: vagrant
+# Print the generated token (inside the guest)
+grep '^c.NotebookApp.token' ~/.jupyter/jupyter_notebook_config.py
 
-# Custom Jupyter start
-vagrant ssh -c "cd /vagrant && jupyter lab --ip=0.0.0.0"
+# Reach it from your host over an SSH tunnel
+vagrant ssh -- -L 8888:localhost:8888
+# Then open http://localhost:8888 and paste the token
 ```
 
 ### Using Databases
@@ -161,8 +168,9 @@ vagrant ssh -c "cd /vagrant && jupyter lab --ip=0.0.0.0"
 # PostgreSQL
 psql -U vagrant -d vagrant
 
-# Redis
-redis-cli -a vagrant
+# Redis (loopback-only; password generated at provisioning time)
+REDIS_PASSWORD=$(sudo sed -n 's/^requirepass //p' /etc/redis/redis.conf)
+redis-cli -a "$REDIS_PASSWORD" ping
 
 # MongoDB
 mongosh
@@ -194,6 +202,35 @@ Set permanently:
 echo "export OPENAI_API_KEY=sk-..." >> ~/.bashrc
 source ~/.bashrc
 ```
+
+### Exposing services (opt-in)
+
+By default, Jupyter (8888) and Redis (6379) bind to loopback inside the guest
+and authenticate with secrets generated at provisioning time. Nothing is
+forwarded to the host and neither port is opened in the firewall. The usual
+way to reach them is an SSH tunnel:
+
+```bash
+vagrant ssh -- -L 8888:localhost:8888   # Jupyter
+vagrant ssh -- -L 6379:localhost:6379   # Redis
+```
+
+To expose them beyond the guest loopback deliberately, opt in on all three
+layers and accept the risk: anyone who can route to the guest can then reach
+the service.
+
+1. Rebind the service inside the guest, e.g. edit
+   `~/.jupyter/jupyter_notebook_config.py` (`c.NotebookApp.ip`) or
+   `/etc/redis/redis.conf` (`bind`), then restart the service.
+2. Enable the matching `forwarded_port` lines in the `Vagrantfile` (they ship
+   commented out).
+3. Open the port in the guest firewall: `sudo ufw allow 8888/tcp` (or
+   `6379/tcp`).
+
+Sharing the host `~/Development` folder works the same way: uncomment the
+`synced_folder` line in the `Vagrantfile`. Anything running inside the VM can
+then read and write those host files, so keep exposed notebooks and database
+credentials accordingly.
 
 ## Customization
 

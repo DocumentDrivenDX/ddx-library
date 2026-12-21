@@ -15,18 +15,25 @@ Vagrant.configure("2") do |config|
   # Network configuration
   config.vm.network "private_network", ip: "192.168.56.10"
 
-  # Port forwarding for common services
-  config.vm.network "forwarded_port", guest: 8888, host: 8888  # Jupyter
+  # Port forwarding for common services.
+  # Jupyter (8888) and Redis (6379) bind to loopback inside the guest and are
+  # NOT forwarded by default; reach them over an SSH tunnel instead (see
+  # README.md "Exposing services"). Uncomment the two lines below to opt in to
+  # host-port exposure after following that same guide.
   config.vm.network "forwarded_port", guest: 3000, host: 3000  # Node.js apps
   config.vm.network "forwarded_port", guest: 5000, host: 5000  # Flask/FastAPI
   config.vm.network "forwarded_port", guest: 8000, host: 8000  # Django/ChromaDB
   config.vm.network "forwarded_port", guest: 5432, host: 5432  # PostgreSQL
-  config.vm.network "forwarded_port", guest: 6379, host: 6379  # Redis
+  # config.vm.network "forwarded_port", guest: 8888, host: 8888  # Jupyter (opt-in)
+  # config.vm.network "forwarded_port", guest: 6379, host: 6379  # Redis (opt-in)
 
   # Shared folders
   config.vm.synced_folder ".", "/vagrant", type: "virtualbox"
-  config.vm.synced_folder "~/Development", "/home/vagrant/Development",
-    create: true, type: "virtualbox"
+  # Sharing the host ~/Development tree is opt-in: anything running in the VM
+  # (including notebook servers) would then read/write host files directly.
+  # Uncomment to enable; see README.md "Exposing services".
+  # config.vm.synced_folder "~/Development", "/home/vagrant/Development",
+  #   create: true, type: "virtualbox"
 
   # VirtualBox specific configuration
   config.vm.provider "virtualbox" do |vb|
@@ -98,19 +105,24 @@ EOF
       vagrant ssh
 
     Services available:
-      - Jupyter Notebook: http://localhost:8888
+      - Jupyter Notebook: loopback-only inside the guest (see below)
       - Node.js apps: http://localhost:3000
       - Python apps: http://localhost:5000
       - Django/FastAPI: http://localhost:8000
       - PostgreSQL: localhost:5432
-      - Redis: localhost:6379
+      - Redis: loopback-only inside the guest, password-protected
+
+    Reach loopback-only services (e.g. Jupyter) from your host:
+      vagrant ssh -- -L 8888:localhost:8888
+    Then open http://localhost:8888 and use the token printed by:
+      vagrant ssh -c "grep '^c.NotebookApp.token' ~/.jupyter/jupyter_notebook_config.py"
 
     Shared folders:
       - /vagrant (current directory)
-      - ~/Development -> /home/vagrant/Development
+      - host ~/Development sharing is opt-in; see the Vagrantfile
 
-    To start Jupyter:
-      vagrant ssh -c "cd /vagrant && jupyter notebook --ip=0.0.0.0"
+    To access Jupyter from your host, use an SSH tunnel:
+      vagrant ssh -- -L 8888:localhost:8888
 
     Enjoy your AI development environment!
   MESSAGE
