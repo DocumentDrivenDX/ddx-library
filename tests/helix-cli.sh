@@ -564,6 +564,57 @@ test_installer_preserves_foreign_symlink() {
   rm -rf "$root"
 }
 
+test_installer_repairs_own_dangling_link() {
+  local root
+  root="$(make_workspace)"
+  mkdir -p "$root/codex-home/skills"
+  ln -s "$root/moved-checkout/skills/helix" "$root/codex-home/skills/helix-workflow"
+
+  run_installer "$root" >/dev/null 2>&1
+
+  local target
+  target="$(readlink "$root/codex-home/skills/helix-workflow")"
+  assert_eq "$repo_root/skills/helix" "$target" "rerun should repair our dangling skill link"
+  rm -rf "$root"
+}
+
+test_installer_upgrades_own_beads_link() {
+  local root
+  root="$(make_workspace)"
+  local beads_dir="$root/home/go/pkg/mod/github.com/steveyegge"
+  mkdir -p "$beads_dir/beads@v0.1.0/claude-plugin/skills/beads"
+
+  run_installer "$root" >/dev/null 2>&1
+  local dest="$root/codex-home/skills/beads"
+  [[ -L "$dest" ]] || fail "installer should create beads skill link"
+  assert_eq "$beads_dir/beads@v0.1.0/claude-plugin/skills/beads" "$(readlink "$dest")" "first install should link beads v0.1.0"
+
+  # Simulate an upstream upgrade, then rerun from the same checkout.
+  mkdir -p "$beads_dir/beads@v0.2.0/claude-plugin/skills/beads"
+  run_installer "$root" >/dev/null 2>&1
+
+  assert_eq "$beads_dir/beads@v0.2.0/claude-plugin/skills/beads" "$(readlink "$dest")" "rerun should upgrade our own beads link to the new version"
+  rm -rf "$root"
+}
+
+test_installer_repairs_moved_checkout_launcher() {
+  local root
+  root="$(make_workspace)"
+  mkdir -p "$root/home/.local/bin"
+  cat >"$root/home/.local/bin/helix" <<EOF
+#!/usr/bin/env bash
+exec bash "$root/moved-checkout/scripts/helix" "\$@"
+EOF
+  chmod +x "$root/home/.local/bin/helix"
+
+  run_installer "$root" >/dev/null 2>&1
+
+  local launcher
+  launcher="$(cat "$root/home/.local/bin/helix")"
+  assert_contains "$launcher" 'exec bash "'$repo_root'/scripts/helix"' "rerun should repair a launcher whose exec target moved away"
+  rm -rf "$root"
+}
+
 test_claude_run_stops_after_queue_drains() {
   local root
   root="$(make_workspace)"
@@ -717,6 +768,9 @@ run_test "backfill creates report" test_backfill_creates_report
 run_test "installer launcher" test_installer_creates_launcher
 run_test "installer preserves foreign command" test_installer_preserves_foreign_command
 run_test "installer preserves foreign symlink" test_installer_preserves_foreign_symlink
+run_test "installer repairs own dangling link" test_installer_repairs_own_dangling_link
+run_test "installer upgrades own beads link" test_installer_upgrades_own_beads_link
+run_test "installer repairs moved checkout launcher" test_installer_repairs_moved_checkout_launcher
 run_test "claude run stops after drain" test_claude_run_stops_after_queue_drains
 run_test "claude auto-align" test_claude_run_auto_aligns
 run_test "claude check dry-run" test_claude_check_dry_run

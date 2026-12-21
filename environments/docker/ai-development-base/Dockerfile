@@ -133,9 +133,29 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | g
 # Create workspace directory and the non-root development user.
 # Running as root inside the container amplifies any compromise (and the
 # optional SSH/Docker-socket mounts); default workflows should not need it.
-RUN useradd --create-home --shell /bin/bash --uid 1000 dev \
-    && mkdir -p /go /workspace \
-    && chown -R dev:dev /go /workspace /usr/local/cargo
+#
+# DEV_UID/DEV_GID must match the host account that owns bind-mounted files
+# (id -u / id -g), otherwise 'dev' cannot write into /workspace. Pass them as
+# build args (docker-compose.yml wires them from .env) or rebuild with your
+# own values if your host UID is not 1000.
+ARG DEV_UID=1000
+ARG DEV_GID=1000
+RUN set -eux; \
+    # Reuse an existing group/user with these ids instead of failing on collision
+    if getent group "${DEV_GID}" >/dev/null; then \
+        DEV_GROUP="$(getent group "${DEV_GID}" | cut -d: -f1)"; \
+    else \
+        groupadd --gid "${DEV_GID}" dev; DEV_GROUP=dev; \
+    fi; \
+    if getent passwd "${DEV_UID}" >/dev/null; then \
+        DEV_USER="$(getent passwd "${DEV_UID}" | cut -d: -f1)"; \
+    else \
+        useradd --create-home --shell /bin/bash --uid "${DEV_UID}" --gid "${DEV_GROUP}" dev; \
+        DEV_USER=dev; \
+    fi; \
+    mkdir -p /go /workspace /usr/local/rustup /usr/local/cargo; \
+    chown -R "${DEV_USER}:${DEV_GROUP}" /go /workspace /usr/local/rustup /usr/local/cargo; \
+    echo "Container user: ${DEV_USER} (uid ${DEV_UID}, gid ${DEV_GROUP})"
 WORKDIR /workspace
 
 # Add helper scripts
@@ -154,7 +174,7 @@ EOF
 RUN chmod +x /usr/local/bin/ai-env
 
 # Set up shell configuration for the non-root dev user
-RUN echo 'export PS1="\[\033[1;34m\]ai-dev\[\033[0m\]:\[\033[1;36m\]\w\$ "' >> /home/dev/.bashrc \
+RUN echo 'export PS1="\[\033[1;34m\]ai-dev\[\033[0m\]:\[\033[1;36m\]\w\[\033[0m\]$ "' >> /home/dev/.bashrc \
     && echo 'alias ll="ls -la"' >> /home/dev/.bashrc \
     && echo 'alias gs="git status"' >> /home/dev/.bashrc \
     && echo 'alias gd="git diff"' >> /home/dev/.bashrc \

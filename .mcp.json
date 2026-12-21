@@ -2,13 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "_comment": "DDx MCP Server configurations. Set required environment variables before enabling servers.",
   "_documentation": "See mcp-servers/servers/*.yml for detailed setup instructions for each server.",
+  "_opt_in_servers": "Servers marked _disabled here may still be launched by some MCP clients. To add an optional server (e.g. filesystem), copy its definition from mcp-servers/servers/<name>.yml into mcpServers below and set the directory arguments you want it allowed to access; keep roots scoped to a single project directory.",
   "mcpServers": {
-    "filesystem": {
-      "_comment": "Local filesystem access - DISABLED BY DEFAULT. A previous revision shipped this enabled with '${CLAUDE_PLUGIN_ROOT}/../..' as the allowed root, which climbed above the plugin install and exposed unrelated parent directories. To opt in explicitly: set _disabled to false and replace the placeholder path below with the absolute directory(ies) you intend to expose (e.g. your current project root). Avoid home-directory or '/' roots.",
-      "_disabled": true,
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/ABSOLUTE/PATH/TO/PROJECT"]
-    },
     "sequential-thinking": {
       "_comment": "Extended thinking for complex problem-solving",
       "_disabled": true,

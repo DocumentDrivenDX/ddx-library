@@ -5,6 +5,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # Match the host account that owns bind-mounted files (id -u / id -g)
+        # so the non-root container user can write into /workspace.
+        # Set DEV_UID/DEV_GID in .env if your host ids are not 1000.
+        DEV_UID: ${DEV_UID:-1000}
+        DEV_GID: ${DEV_GID:-1000}
     image: ddx/ai-development-base:latest
     container_name: ai-dev-env
 
@@ -21,7 +27,11 @@ services:
       - ~/.gitconfig:/home/dev/.gitconfig:ro
       # OPT-IN (insecure): SSH private keys become readable inside the container
       # - ~/.ssh:/home/dev/.ssh:ro
-      # OPT-IN (insecure): grants root-equivalent control of the host
+      # OPT-IN (insecure): grants root-equivalent control of the host.
+      # Uncommenting this line alone is not enough for the non-root 'dev'
+      # user: it also needs permission to talk to the socket, e.g. run the
+      # service with --user root or map the host docker group GID onto the
+      # container user. Only do this for a trusted, isolated workflow.
       # - /var/run/docker.sock:/var/run/docker.sock
 
     # Environment variables (customize in .env file)

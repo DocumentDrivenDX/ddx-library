@@ -8,7 +8,8 @@ A comprehensive Docker-based development environment pre-configured for AI-assis
 - **AI SDKs Pre-installed**: OpenAI, Anthropic, LangChain, ChromaDB
 - **Development Tools**: Git, GitHub CLI, Docker CLI, vim, tmux
 - **Optional Services**: PostgreSQL, Redis, ChromaDB (via profiles)
-- **Volume Mounts**: Workspace, Git config, SSH keys
+- **Volume Mounts**: Workspace, Git config (SSH keys and Docker socket are opt-in only)
+- **Non-root default**: container runs as an unprivileged user; set `DEV_UID`/`DEV_GID` in `.env` to match your host account
 - **Environment Management**: Automatic .env file loading
 
 ## Quick Start
@@ -76,8 +77,17 @@ Set these in your `.env` file:
 ### Volume Mounts
 - `./`: Mounted to `/workspace` in container
 - `~/.gitconfig`: Git configuration (read-only)
-- `~/.ssh`: SSH keys (read-only)
-- `/var/run/docker.sock`: Docker socket for Docker-in-Docker
+
+**Not mounted by default** (security): `~/.ssh` and `/var/run/docker.sock`. These are
+commented out in `docker-compose.yml`; uncommenting them gives anything running in the
+container read access to your private keys and root-equivalent control of the host Docker
+daemon. Only enable them for a trusted, isolated workflow. Note that the Docker socket also
+requires the container user to have socket permission (run with `--user root` or map the host
+docker group GID), since the container no longer runs as root.
+
+The container runs as a non-root user. Bind-mounted files are owned by your host account, so
+set `DEV_UID`/`DEV_GID` in `.env` to your `id -u`/`id -g` if they differ from 1000, then
+rebuild (`docker-compose build`) so the container user can write into `/workspace`.
 
 ### Resource Limits
 Default limits (adjustable in docker-compose.yml):
