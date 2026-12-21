@@ -14,11 +14,13 @@
 #
 # Usage:
 #   docker run --rm \
-#     -v ~/.claude.json:/root/.claude.json:ro \
-#     -v ~/.claude:/root/.claude:ro \
+#     -e ANTHROPIC_API_KEY \
 #     -v $(pwd):/ddx-library:ro \
 #     -v $(pwd)/docs/demos/helix-quickstart/recordings:/recordings \
 #     helix-demo
+#
+# Authenticate at runtime (API key env var or ephemeral interactive login);
+# see README.md. Host credential directories are not mounted.
 #
 set -euo pipefail
 

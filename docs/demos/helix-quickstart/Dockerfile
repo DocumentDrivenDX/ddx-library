@@ -16,8 +16,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pipx install asciinema
 ENV PATH="/root/.local/bin:$PATH"
 
-# Install br (beads_rust) — lightweight SQLite-based issue tracker
-RUN curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh | bash
+# Install br (beads_rust) — lightweight SQLite-based issue tracker.
+# Pinned to a tagged release; the installer verifies the binary against the
+# release's published SHA256 checksum before installing. Bump deliberately
+# (keep in sync with workflows/helix/BEADS.md).
+ARG BR_VERSION=v0.7.6
+RUN curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/${BR_VERSION}/install.sh" -o /tmp/br-install.sh \
+    && bash /tmp/br-install.sh --version "${BR_VERSION}" \
+    && rm -f /tmp/br-install.sh
 ENV PATH="/root/.local/bin:$PATH"
 
 # Install Claude Code CLI
@@ -39,9 +45,12 @@ COPY demo.sh /usr/local/bin/demo.sh
 RUN chmod +x /usr/local/bin/demo.sh
 
 # Mount points:
-#   /root/.claude     — Claude OAuth credentials (bind-mount, read-only)
 #   /ddx-library      — ddx-library repo (bind-mount, read-only)
 #   /workspace        — demo project workspace (ephemeral)
 #   /recordings       — asciinema output (bind-mount for extraction)
+#
+# Claude authentication is supplied at runtime (e.g. -e ANTHROPIC_API_KEY or an
+# ephemeral interactive login); never bind-mount host credential/config
+# directories such as ~/.claude* into this container.
 
 ENTRYPOINT ["/usr/local/bin/demo.sh"]
