@@ -9,11 +9,11 @@ local_bin_dir="$HOME/.local/bin"
 
 mkdir -p "$codex_skills_dir" "$claude_skills_dir" "$local_bin_dir"
 
-# Canonicalize as far as the path exists so the same checkout reached through
-# a symlinked path compares equal.
+# Resolve symlinked directories (of the path, or of its parent for files and
+# missing paths) so the same checkout reached through a symlink compares equal.
 canonicalize_path() {
   local path="$1" parent base
-  if [[ -e "$path" ]]; then
+  if [[ -d "$path" ]]; then
     (cd "$path" && pwd -P)
     return
   fi

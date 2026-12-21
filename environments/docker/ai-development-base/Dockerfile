@@ -138,24 +138,16 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | g
 # (id -u / id -g), otherwise 'dev' cannot write into /workspace. Pass them as
 # build args (docker-compose.yml wires them from .env) or rebuild with your
 # own values if your host UID is not 1000.
+#
+# --non-unique: the host ids may already belong to an image account (macOS
+# GID 20 is 'dialout' here), and later steps need a user and group named 'dev'.
+# A DEV_UID of 0 therefore makes 'dev' an alias for root.
 ARG DEV_UID=1000
 ARG DEV_GID=1000
-RUN set -eux; \
-    # Reuse an existing group/user with these ids instead of failing on collision
-    if getent group "${DEV_GID}" >/dev/null; then \
-        DEV_GROUP="$(getent group "${DEV_GID}" | cut -d: -f1)"; \
-    else \
-        groupadd --gid "${DEV_GID}" dev; DEV_GROUP=dev; \
-    fi; \
-    if getent passwd "${DEV_UID}" >/dev/null; then \
-        DEV_USER="$(getent passwd "${DEV_UID}" | cut -d: -f1)"; \
-    else \
-        useradd --create-home --shell /bin/bash --uid "${DEV_UID}" --gid "${DEV_GROUP}" dev; \
-        DEV_USER=dev; \
-    fi; \
-    mkdir -p /go /workspace /usr/local/rustup /usr/local/cargo; \
-    chown -R "${DEV_USER}:${DEV_GROUP}" /go /workspace /usr/local/rustup /usr/local/cargo; \
-    echo "Container user: ${DEV_USER} (uid ${DEV_UID}, gid ${DEV_GROUP})"
+RUN groupadd --non-unique --gid "${DEV_GID}" dev \
+    && useradd --non-unique --create-home --shell /bin/bash --uid "${DEV_UID}" --gid dev dev \
+    && mkdir -p /go /workspace /usr/local/rustup /usr/local/cargo \
+    && chown -R dev:dev /go /workspace /usr/local/rustup /usr/local/cargo
 WORKDIR /workspace
 
 # Add helper scripts

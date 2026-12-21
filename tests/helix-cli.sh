@@ -597,6 +597,25 @@ test_installer_upgrades_own_beads_link() {
   rm -rf "$root"
 }
 
+test_installer_reinstalls_over_own_launcher() {
+  local root
+  root="$(make_workspace)"
+  ln -s "$repo_root" "$root/checkout-link"
+
+  run_installer "$root" >/dev/null 2>&1
+  local output
+  output="$(run_installer "$root" 2>&1)"
+  assert_contains "$output" "Installed HELIX CLI" "second install should refresh our own launcher"
+
+  # Same checkout through a symlinked path, then back through the real one.
+  local script
+  for script in "$root/checkout-link/scripts/install-local-skills.sh" "$repo_root/scripts/install-local-skills.sh"; do
+    output="$(HOME="$root/home" CODEX_HOME="$root/codex-home" CLAUDE_HOME="$root/claude-home" bash "$script" 2>&1)"
+    assert_contains "$output" "Installed HELIX CLI" "reinstall via $script should refresh our own launcher"
+  done
+  rm -rf "$root"
+}
+
 test_installer_repairs_moved_checkout_launcher() {
   local root
   root="$(make_workspace)"
@@ -771,6 +790,7 @@ run_test "installer preserves foreign symlink" test_installer_preserves_foreign_
 run_test "installer repairs own dangling link" test_installer_repairs_own_dangling_link
 run_test "installer upgrades own beads link" test_installer_upgrades_own_beads_link
 run_test "installer repairs moved checkout launcher" test_installer_repairs_moved_checkout_launcher
+run_test "installer reinstalls over own launcher" test_installer_reinstalls_over_own_launcher
 run_test "claude run stops after drain" test_claude_run_stops_after_queue_drains
 run_test "claude auto-align" test_claude_run_auto_aligns
 run_test "claude check dry-run" test_claude_check_dry_run
