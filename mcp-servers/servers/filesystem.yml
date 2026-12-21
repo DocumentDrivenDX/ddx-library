@@ -29,14 +29,17 @@ environment:
     
 documentation:
   setup: |
-    1. By default, $PWD gives access to the repository root directory
-    2. Decide if additional directories are needed
-    3. Add directory paths as command arguments:
+    1. This server is NOT shipped enabled in .mcp.json; add it yourself under
+       mcpServers if you want filesystem access (explicit opt-in)
+    2. Scope the directory arguments to one project directory;
+       never use '/' or your home directory as the root
+    3. Decide if additional directories are needed
+    4. Add directory paths as command arguments:
        - During installation, you'll be prompted for paths
        - Or set FILESYSTEM_PATHS environment variable
-    4. Consider using read-only mode for safety
-    5. Paths must be absolute (not relative)
-    6. $PWD will be replaced with the current working directory
+    5. Consider using read-only mode for safety
+    6. Paths must be absolute (not relative)
+       ($PWD in the example args expands to your current working directory)
   features:
     - "Read: List and read file contents"
     - "Write: Create, modify, delete files (if not read-only)"

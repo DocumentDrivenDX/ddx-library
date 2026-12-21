@@ -152,8 +152,12 @@ systemctl start postgresql
 # Install Redis
 echo "=== Installing Redis ==="
 apt-get install -y redis-server
-sed -i 's/^# requirepass/requirepass vagrant/' /etc/redis/redis.conf
-sed -i 's/^bind 127.0.0.1/bind 0.0.0.0/' /etc/redis/redis.conf
+# Generate a random password and write exactly one valid requirepass directive,
+# replacing the stock "# requirepass foobared" comment line outright.
+REDIS_PASSWORD="$(openssl rand -hex 32)"
+sed -i -E "s/^#?[[:space:]]*requirepass.*$/requirepass ${REDIS_PASSWORD}/" /etc/redis/redis.conf
+# Keep the stock "bind 127.0.0.1": Redis listens on loopback inside the guest
+# only. Exposing it deliberately is opt-in; see README.md "Exposing services".
 systemctl enable redis-server
 systemctl restart redis-server
 
@@ -175,8 +179,8 @@ apt-get install -y gh
 
 # Install kubectl
 echo "=== Installing kubectl ==="
-curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/kubernetes-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://apt.kubernetes.io/ kubernetes-xenial main" | tee /etc/apt/sources.list.d/kubernetes.list
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | gpg --dearmor -o /usr/share/keyrings/kubernetes-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /" | tee /etc/apt/sources.list.d/kubernetes.list
 apt-get update
 apt-get install -y kubectl
 
@@ -190,15 +194,18 @@ apt-get install -y terraform
 # Configure Jupyter
 echo "=== Configuring Jupyter ==="
 su - vagrant -c "jupyter notebook --generate-config"
+# Bind to loopback only and authenticate with a random token stored in the
+# config below (mode 600, owned by vagrant). Inside the guest, retrieve it with:
+# grep '^c.IdentityProvider.token' ~/.jupyter/jupyter_notebook_config.py
+JUPYTER_TOKEN="$(openssl rand -hex 32)"
 cat >> /home/vagrant/.jupyter/jupyter_notebook_config.py <<EOF
-c.NotebookApp.ip = '0.0.0.0'
-c.NotebookApp.port = 8888
-c.NotebookApp.open_browser = False
-c.NotebookApp.token = 'vagrant'
-c.NotebookApp.password = ''
-c.NotebookApp.allow_origin = '*'
-c.NotebookApp.allow_root = False
+c.ServerApp.ip = '127.0.0.1'
+c.ServerApp.port = 8888
+c.ServerApp.open_browser = False
+c.IdentityProvider.token = '${JUPYTER_TOKEN}'
 EOF
+chown vagrant:vagrant /home/vagrant/.jupyter/jupyter_notebook_config.py
+chmod 600 /home/vagrant/.jupyter/jupyter_notebook_config.py
 
 # Create systemd service for Jupyter
 cat > /etc/systemd/system/jupyter.service <<EOF
@@ -264,12 +271,12 @@ PS1='\[\033[1;34m\]ai-vm\[\033[0m\]:\[\033[1;36m\]\w\[\033[0m\]$ '
 
 # Welcome message
 echo "Welcome to AI Development VM!"
-echo "Jupyter token: vagrant"
+echo "Jupyter listens on loopback only; token in ~/.jupyter/jupyter_notebook_config.py"
 echo "Run 'ai-env' to load .env variables"
 EOF
 
 # Create sample .env file
-cat > /home/vagrant/.env.example <<'EOF'
+cat > /home/vagrant/.env.example <<EOF
 # AI Service API Keys
 OPENAI_API_KEY=sk-...
 ANTHROPIC_API_KEY=sk-ant-...
@@ -290,7 +297,7 @@ POSTGRES_DB=development
 
 REDIS_HOST=localhost
 REDIS_PORT=6379
-REDIS_PASSWORD=vagrant
+REDIS_PASSWORD=${REDIS_PASSWORD}
 
 MONGODB_URI=mongodb://localhost:27017/development
 
@@ -308,9 +315,9 @@ ufw allow 22/tcp    # SSH
 ufw allow 3000/tcp  # Node.js
 ufw allow 5000/tcp  # Flask/FastAPI
 ufw allow 8000/tcp  # Django/ChromaDB
-ufw allow 8888/tcp  # Jupyter
 ufw allow 5432/tcp  # PostgreSQL
-ufw allow 6379/tcp  # Redis
+# Jupyter (8888) and Redis (6379) are intentionally not opened: both bind to
+# loopback only. See README.md "Exposing services" for opt-in steps.
 ufw reload
 
 # Clean up
