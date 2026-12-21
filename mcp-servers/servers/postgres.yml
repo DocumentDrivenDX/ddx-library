@@ -9,15 +9,24 @@ tags: [database, sql, postgresql, rdbms, data]
 command:
   executable: npx
   args: ["-y", "@modelcontextprotocol/server-postgres@0.6.2", "${POSTGRES_CONNECTION_STRING}"]
-  # ${POSTGRES_CONNECTION_STRING} will be replaced with the PostgreSQL connection string
-  
+  # ${POSTGRES_CONNECTION_STRING} will be replaced with the PostgreSQL connection string.
+  # Pass a URL WITHOUT an embedded password; supply the password via the
+  # PGPASSWORD environment variable instead, so credentials stay out of the
+  # process list (visible via ps on shared hosts).
+
 environment:
   - name: POSTGRES_CONNECTION_STRING
-    description: "PostgreSQL connection string with credentials"
+    description: "PostgreSQL connection string without an embedded password (pass the password via PGPASSWORD)"
     required: true
     sensitive: true
-    validation: "^postgres(ql)?://[^:]+:[^@]+@[^:/]+(:[0-9]+)?/.+$"
-    example: "postgresql://user:password@localhost:5432/dbname"
+    validation: "^postgres(ql)?://[^:/@]+(:[^@/]*)?@[^:/]+(:[0-9]+)?/.+$"
+    example: "postgresql://user@localhost:5432/dbname"
+
+  - name: PGPASSWORD
+    description: "Database password, read by libpq; keeps the credential out of argv and the process list"
+    required: false
+    sensitive: true
+    validation: "^.+$"
     
   - name: POSTGRES_POOL_SIZE
     description: "Maximum number of connections in the pool"
@@ -37,10 +46,12 @@ documentation:
   setup: |
     1. Ensure PostgreSQL is running and accessible
     2. Create a database user with appropriate permissions
-    3. Construct connection string:
-       postgresql://username:password@host[:port]/database
+    3. Construct connection string WITHOUT a password:
+       postgresql://username@host[:port]/database
        (port may be omitted when using the default port)
-    4. Test connection with psql or pgAdmin first
+    4. Supply the password via the PGPASSWORD environment variable so it is
+       not exposed in the process list
+    5. Test connection with psql or pgAdmin first
   permissions:
     - SELECT (required)
     - INSERT, UPDATE, DELETE (for write operations)
@@ -66,10 +77,12 @@ security:
     - Connection strings should use SSL when possible
     - Use read-only users for query-only access
     - Never expose production credentials
+    - Pass credentials via PGPASSWORD rather than embedding them in the
+      connection string; argv entries are visible in the process list
     - Consider using connection pooling
   warnings:
     - "Allows direct SQL execution - use read-only access when possible"
-    - "Connection string contains credentials - handle securely"
+    - "Pass the password via PGPASSWORD; a password in the connection string lands in argv and the process list"
     
 verification:
   test_command: "Show PostgreSQL version"

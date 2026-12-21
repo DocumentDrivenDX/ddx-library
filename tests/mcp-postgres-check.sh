@@ -2,7 +2,11 @@
 # Covering check for audit finding 6 (mcp-servers/servers/postgres.yml):
 # 1. The connection string is delivered via command.args placeholder substitution,
 #    matching how sqlite.yml signals argv substitution.
-# 2. The POSTGRES_CONNECTION_STRING validation regex makes the port optional.
+# 2. The POSTGRES_CONNECTION_STRING validation regex makes both the password
+#    and the port optional (passwordless URLs like postgresql://user@host/db
+#    are accepted; credentials travel via PGPASSWORD instead of argv).
+# 3. A sensitive PGPASSWORD environment entry exists so libpq can pick up the
+#    password without it appearing in the process list.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,7 +25,15 @@ else
   exit 1
 fi
 
-# --- Check 2: validation regex accepts portless URLs ---
+# --- Check 2: PGPASSWORD supplied as a sensitive environment variable ---
+if grep -q 'name: PGPASSWORD' "$file"; then
+  echo "PASS: PGPASSWORD environment entry present"
+else
+  echo "FAIL: no PGPASSWORD environment entry" >&2
+  exit 1
+fi
+
+# --- Checks 3+: validation regex accepts passwordless/portless URLs ---
 python3 - "$file" <<'EOF'
 import re, sys
 
@@ -37,11 +49,13 @@ rx = re.compile(pattern)
 
 cases = [
     # (connection string, expected match)
-    ("postgresql://user:password@localhost/dbname", True),        # portless: must be accepted
-    ("postgresql://user:password@localhost:5432/dbname", True),   # explicit port: still accepted
-    ("postgres://user:password@db.example.com/app", True),        # short scheme + portless
-    ("mysql://user:password@localhost:3306/db", False),           # wrong scheme: rejected
-    ("postgresql://user@localhost/dbname", False),                # missing password: rejected
+    ("postgresql://user@localhost/dbname", True),        # passwordless + portless: must be accepted
+    ("postgresql://user@localhost:5432/dbname", True),   # passwordless, explicit port
+    ("postgresql://user:password@localhost/dbname", True),  # embedded password still allowed
+    ("postgres://u:p@db.example.com/app", True),         # short scheme + portless
+    ("mysql://user:pass@localhost:3306/db", False),      # wrong scheme: rejected
+    ("postgresql://user@localhost", False),              # no database: rejected
+    ("not-a-url", False),
 ]
 failed = False
 for value, expected in cases:
