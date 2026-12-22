@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
@@ -33,3 +35,13 @@ jobs:
 
       - name: Run pre-commit hooks
         run: lefthook run pre-commit
+
+      - name: Comment and suppression check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            bash scripts/check-comments.sh "$BASE_SHA"
+          else
+            echo "check-comments: no comparison base for this event; skipping"
+          fi
