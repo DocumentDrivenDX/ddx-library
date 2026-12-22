@@ -7,6 +7,15 @@ This repository also contains the canonical HELIX workflow definitions under
 control, or Beads integration, treat those docs as the source of truth for the
 workflow contract.
 
+## Comment and suppression contract
+
+Comments only where they carry intent the code cannot: URL-backed external quirks,
+Rust `// SAFETY:` blocks, `@covers`/ADR/CONTRACT/TD references where non-obvious,
+public API docs for externally consumed libraries, license headers, and build
+directives. Every suppression must carry a reason. No history narration, bead IDs,
+review findings, dividers, commented-out code, or unlinked TODOs. Enforced on diffs
+by `skills/helix/scripts/check-comments.py`; run `bash scripts/check-comments.sh [base]`.
+
 ## Quick Reference
 
 ```bash
